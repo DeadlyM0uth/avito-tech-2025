@@ -1,0 +1,42 @@
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: pr-reviewer-db
+    environment:
+      POSTGRES_USER: prreviewer
+      POSTGRES_PASSWORD: prreviewer
+      POSTGRES_DB: prreviewer
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prreviewer"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pr-reviewer-app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: prreviewer
+      DB_PASSWORD: prreviewer
+      DB_NAME: prreviewer
+      DB_SSLMODE: disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
